@@ -5,6 +5,7 @@ using serssly.Data;
 using serssly.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -19,12 +20,14 @@ namespace serssly
 
     public static class RssAtomFunctions
     {
-        public static async IAsyncEnumerable<FeedItem> GetFeedItems(Feed feed, DateTime minPubDateUtc, int count = int.MaxValue)
+        public static async IAsyncEnumerable<FeedItem> GetFeedItems(HttpClient httpClient, Feed feed,
+            DateTime minPubDateUtc, int count = int.MaxValue)
         {
-            var http = new HttpClient();
-            using var resp = await http.GetAsync(feed.Link);
-            using var rstream = await resp.Content.ReadAsStreamAsync();
-            using var xmlReader = XmlReader.Create(rstream, new XmlReaderSettings { Async = true });
+            
+            //HttpClient http = new HttpClient();
+            using HttpResponseMessage resp = await httpClient.GetAsync(feed.Link);
+            using Stream rstream = await resp.Content.ReadAsStreamAsync();
+            using XmlReader xmlReader = XmlReader.Create(rstream, new XmlReaderSettings { Async = true, DtdProcessing = DtdProcessing.Parse, MaxCharactersFromEntities = 1024});
             XmlFeedReader reader = feed.Type == FeedType.RSS ? new RssFeedReader(xmlReader) : new AtomFeedReader(xmlReader);
 
             int n = 0;
@@ -33,7 +36,7 @@ namespace serssly
                 switch (reader.ElementType)
                 {
                     case SyndicationElementType.Item:
-                        var item = await reader.ReadItem();
+                        ISyndicationItem? item = await reader.ReadItem();
                         if (item.Published >= minPubDateUtc)
                         {
                             yield return new FeedItem {

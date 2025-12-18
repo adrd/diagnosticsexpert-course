@@ -16,7 +16,7 @@ namespace whoisit
     {
         public Startup(IConfiguration configuration)
         {
-            Configuration = configuration;
+            this.Configuration = configuration;
         }
 
         public IConfiguration Configuration { get; }
@@ -30,7 +30,7 @@ namespace whoisit
                         options.RevocationMode = X509RevocationMode.NoCheck;
                         options.Events = new CertificateAuthenticationEvents {
                             OnCertificateValidated = context => {
-                                var claims = new[]
+                                Claim[] claims = new[]
                                 {
                                     new Claim(ClaimTypes.NameIdentifier, context.ClientCertificate.Subject, ClaimValueTypes.String, context.Options.ClaimsIssuer),
                                     new Claim(ClaimTypes.Name, context.ClientCertificate.Subject, ClaimValueTypes.String, context.Options.ClaimsIssuer)
@@ -45,8 +45,9 @@ namespace whoisit
                     })
                     .AddCertificateCache();
 
-            services.AddControllers(config => {
-                var policy = new AuthorizationPolicyBuilder()
+            services.AddControllers(config =>
+            {
+                AuthorizationPolicy policy = new AuthorizationPolicyBuilder()
                                  .RequireAuthenticatedUser()
                                  .Build();
                 config.Filters.Add(new AuthorizeFilter(policy));

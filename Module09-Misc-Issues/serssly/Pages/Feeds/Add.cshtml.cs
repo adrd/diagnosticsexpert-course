@@ -1,12 +1,14 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Security.Claims;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using serssly.Data;
 using serssly.Models;
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
+using System.Linq;
+using System.Net.Http;
+using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace serssly.Pages.Feeds
 {
@@ -33,7 +35,7 @@ namespace serssly.Pages.Feeds
 
         public IActionResult OnGet()
         {
-            return Page();
+            return this.Page();
         }
 
         [BindProperty]
@@ -41,40 +43,44 @@ namespace serssly.Pages.Feeds
 
         public async Task<IActionResult> OnPostAsync()
         {
-            if (!ModelState.IsValid)
+            Debug.WriteLine($"Request path and query: {HttpContext.Request.Path} {HttpContext.Request.QueryString}");
+            Debugger.Break();
+
+            if (!this.ModelState.IsValid)
             {
-                return Page();
+                return this.Page();
             }
 
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string? userId = this.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var feed = context.Feeds.FirstOrDefault(feed => feed.Link == Feed.Link!);
+            Feed? feed = this.context.Feeds.FirstOrDefault(feed => feed.Link == this.Feed.Link!);
             if (feed == null)
             {
-                var uri = new Uri(Feed.Link!);
-                feed = new Feed { Type = Feed.Type, Title = Feed.Title ?? uri.Host, Link = Feed.Link! };
+                Uri uri = new Uri(this.Feed.Link!);
+                feed = new Feed { Type = this.Feed.Type, Title = this.Feed.Title ?? uri.Host, Link = this.Feed.Link! };
 
                 try
                 {
-                    await foreach (var _ in RssAtomFunctions.GetFeedItems(feed, DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc), 1)) ;
+                    using HttpClient httpClient = new HttpClient();
+                    await foreach (FeedItem _ in RssAtomFunctions.GetFeedItems(httpClient,feed, DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc), 1)) ;
                 }
                 catch
                 {
-                    ModelState.AddModelError("Feed.Link", "The link is probably invalid or the destination server is not responding.");
-                    return Page();
+                    this.ModelState.AddModelError("Feed.Link", "The link is probably invalid or the destination server is not responding.");
+                    return this.Page();
                 }
 
-                context.Feeds.Add(feed);
-                context.UserFeeds.Add(new UserFeed { UserId = userId, Feed = feed });
-                await context.SaveChangesAsync();
+                this.context.Feeds.Add(feed);
+                this.context.UserFeeds.Add(new UserFeed { UserId = userId, Feed = feed });
+                await this.context.SaveChangesAsync();
             }
-            else if (!context.UserFeeds.Any(uf => uf.Feed == feed))
+            else if (!this.context.UserFeeds.Any(uf => uf.Feed == feed))
             {
-                context.UserFeeds.Add(new UserFeed { UserId = userId, Feed = feed });
-                await context.SaveChangesAsync();
+                this.context.UserFeeds.Add(new UserFeed { UserId = userId, Feed = feed });
+                await this.context.SaveChangesAsync();
             }
 
-            return RedirectToPage("./List");
+            return this.RedirectToPage("./List");
         }
     }
 }

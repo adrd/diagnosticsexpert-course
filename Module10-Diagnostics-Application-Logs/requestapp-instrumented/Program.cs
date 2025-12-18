@@ -23,7 +23,7 @@ namespace requestapp
 
         protected override void OnEventWritten(EventWrittenEventArgs eventData)
         {
-            var buffer = new StringBuilder(300);
+            StringBuilder buffer = new StringBuilder(300);
             buffer.AppendFormat("EVENT: {0}/{1}", eventData.EventSource.Name, eventData.EventName).AppendLine();
             if (eventData.Payload != null && eventData.PayloadNames != null)
             {
@@ -46,8 +46,8 @@ namespace requestapp
 
         static T? GetPropertyValue<T>(string eventName, string propName, object v)
         {
-            var key = $"{eventName}->{propName}";
-            if (!meta.TryGetValue(key, out var prop))
+            string key = $"{eventName}->{propName}";
+            if (!meta.TryGetValue(key, out PropertyInfo? prop))
             {
                 lock (meta)
                 {
@@ -70,11 +70,11 @@ namespace requestapp
             switch (kv.Key)
             {
                 case "System.Net.Http.Request":
-                    var req = GetPropertyValue<HttpRequestMessage>(kv.Key, "Request", kv.Value!)!;
+                    HttpRequestMessage req = GetPropertyValue<HttpRequestMessage>(kv.Key, "Request", kv.Value!)!;
                     Console.WriteLine($"Request: {req.Method} {req.RequestUri}");
                     break;
                 case "System.Net.Http.Response":
-                    var resp = GetPropertyValue<HttpResponseMessage>(kv.Key, "Response", kv.Value!);
+                    HttpResponseMessage? resp = GetPropertyValue<HttpResponseMessage>(kv.Key, "Response", kv.Value!);
                     Console.WriteLine($"Response: {resp?.StatusCode}");
                     break;
                 default:
@@ -84,7 +84,7 @@ namespace requestapp
 
         static async Task Main(string[] args)
         {
-            var s = DiagnosticListener.AllListeners.Subscribe(
+            IDisposable s = DiagnosticListener.AllListeners.Subscribe(
                 listener => {
                     if ("HttpHandlerDiagnosticListener" == listener.Name)
                     {
@@ -101,13 +101,13 @@ namespace requestapp
             // By default, .NET Core does not make available any code page encodings other than code page 28591
             // and the Unicode encodings, such as UTF-8 and UTF-16. However, you can add the code page encodings
             // found in standard Windows apps that target .NET to your app.
-            var encoder = CodePagesEncodingProvider.Instance.GetEncoding(CP)!;
+            Encoding encoder = CodePagesEncodingProvider.Instance.GetEncoding(CP)!;
             Console.OutputEncoding = encoder;
 
-            using var client = new HttpClient();
+            using HttpClient client = new HttpClient();
 
-            var resp = await client.GetAsync("https://asyncexpert.com/");
-            var respstr = await resp.Content.ReadAsStringAsync();
+            HttpResponseMessage resp = await client.GetAsync("https://asyncexpert.com/");
+            string respstr = await resp.Content.ReadAsStringAsync();
 
             resp = await client.GetAsync("https://asyncexpert.com/");
             respstr = await resp.Content.ReadAsStringAsync();

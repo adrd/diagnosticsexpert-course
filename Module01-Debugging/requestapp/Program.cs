@@ -16,12 +16,12 @@ namespace requestapp
             // By default, .NET Core does not make available any code page encodings other than code page 28591
             // and the Unicode encodings, such as UTF-8 and UTF-16. However, you can add the code page encodings
             // found in standard Windows apps that target .NET to your app.
-            var encoder = CodePagesEncodingProvider.Instance.GetEncoding(CP);
+            Encoding encoder = CodePagesEncodingProvider.Instance.GetEncoding(CP);
             Console.OutputEncoding = encoder;
 
-            using var client = new HttpClient();
+            using HttpClient client = new HttpClient();
 
-            var resp = await client.GetAsync("https://asyncexpert.com/");
+            HttpResponseMessage resp = await client.GetAsync("https://asyncexpert.com/");
 
             Console.WriteLine(await resp.Content.ReadAsStringAsync());
         }

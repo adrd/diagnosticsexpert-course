@@ -13,7 +13,7 @@ namespace whoisit.Controllers
 
         public WhoisController(ILogger<WhoisController> logger)
         {
-            _logger = logger;
+            this._logger = logger;
         }
 
         [HttpGet("{query}")]
@@ -21,15 +21,15 @@ namespace whoisit.Controllers
         {
             if (string.IsNullOrEmpty(query))
             {
-                return BadRequest();
+                return this.BadRequest();
             }
 
-            _logger.LogInformation("Starting whois for {0}", query);
-            var lookup = new WhoisLookup();
-            var result = await lookup.LookupAsync(query);
+            this._logger.LogInformation("Starting whois for {0}", query);
+            WhoisLookup lookup = new WhoisLookup();
+            WhoisResponse result = await lookup.LookupAsync(query);
 
-            _logger.LogInformation("Whois query for {0} completed with status {1}", query, result.Status);
-            return Ok(result.Content);
+            this._logger.LogInformation("Whois query for {0} completed with status {1}", query, result.Status);
+            return this.Ok(result.Content);
         }
     }
 }

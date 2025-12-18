@@ -7,29 +7,29 @@ class HelloClient
 {
     static void Main(string[] args)
     {
-        if (args.Length != 3 || !int.TryParse(args[1], out var port) || !File.Exists(args[2]))
+        if (args.Length != 3 || !int.TryParse(args[1], out int port) || !File.Exists(args[2]))
         {
             Console.WriteLine("Usage hashclient <server> <port> <filepath>");
             return;
         }
 
-        using var input = File.OpenRead(args[2]);
+        using FileStream input = File.OpenRead(args[2]);
 
-        using var client = new TcpClient(args[0], port);
-        using var stream = client.GetStream();
+        using TcpClient client = new TcpClient(args[0], port);
+        using NetworkStream stream = client.GetStream();
 
-        var lenBytes = BitConverter.GetBytes(input.Length);
+        byte[] lenBytes = BitConverter.GetBytes(input.Length);
         if (BitConverter.IsLittleEndian) { Array.Reverse(lenBytes); }
         stream.Write(lenBytes);
 
         input.CopyTo(stream);
 
-        var data = new byte[16 + 20 + 32]; // MD5 + SHA1 + SHA256
-        var offset = 0;
+        byte[] data = new byte[16 + 20 + 32]; // MD5 + SHA1 + SHA256
+        int offset = 0;
 
         while (offset < data.Length)
         {
-            var nread = stream.Read(data, offset, data.Length - offset);
+            int nread = stream.Read(data, offset, data.Length - offset);
             if (nread == 0)
             {
                 Console.WriteLine("Error: invalid response from the server");

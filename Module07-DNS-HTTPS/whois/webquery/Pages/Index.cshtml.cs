@@ -23,7 +23,7 @@ namespace webquery.Pages
 
         public IndexModel(ILogger<IndexModel> logger)
         {
-            _logger = logger;
+            this._logger = logger;
         }
 
         [BindProperty]
@@ -31,21 +31,26 @@ namespace webquery.Pages
 
         public void OnGet()
         {
-            Query = new Query();
+            this.Query = new Query();
         }
 
         public async Task OnPostAsync()
         {
-            using var cert2 = new X509Certificate2(Environment.GetEnvironmentVariable("ASPNETCORE_Kestrel__Certificates__Default__Path"),
-                Environment.GetEnvironmentVariable("ASPNETCORE_Kestrel__Certificates__Default__Password"));
+            string path = Environment.GetEnvironmentVariable("ASPNETCORE_Kestrel__Certificates__Default__Path");
+            string password = Environment.GetEnvironmentVariable("ASPNETCORE_Kestrel__Certificates__Default__Password");
 
-            var handler = new HttpClientHandler();
+            this._logger.LogInformation("Certificate path {0}", path);
+            this._logger.LogInformation("Certificate password {0}", password);
+
+            using X509Certificate2 cert2 = new X509Certificate2(path, password);
+
+            HttpClientHandler handler = new HttpClientHandler();
             handler.ClientCertificates.Add(cert2);
             handler.ClientCertificateOptions = ClientCertificateOption.Manual;
-            var httpClient = new HttpClient(handler);
+            HttpClient httpClient = new HttpClient(handler);
 
-            using var resp = await httpClient.GetAsync($"https://whoisit/whois/{Query.WhoisQuery}");
-            Query.Result = await resp.Content.ReadAsStringAsync();
+            using HttpResponseMessage resp = await httpClient.GetAsync($"https://whoisit/whois/{this.Query.WhoisQuery}");
+            this.Query.Result = await resp.Content.ReadAsStringAsync();
         }
     }
 }

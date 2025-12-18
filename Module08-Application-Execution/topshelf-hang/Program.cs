@@ -2,6 +2,7 @@
 using NLog.Config;
 using NLog.Targets;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Topshelf;
@@ -18,12 +19,12 @@ namespace TopshelfHang
         public bool Start(HostControl hostControl)
         {
             logger.Info("Starting test worker...");
-
-            handle = new ManualResetEvent(false);
+            
+            this.handle = new ManualResetEvent(false);
             logger.Info("Starting worker threads...");
 
-            // start the listenening thread
-            _ = DoWork(true, handle);
+            // start the listening thread
+            _ = DoWork(true, this.handle);
             return true;
         }
 
@@ -47,17 +48,17 @@ namespace TopshelfHang
             ShouldStop = true;
             logger.Info("Stopping test worker...");
             // wait for all threads to finish
-            handle.WaitOne();
+            this.handle.WaitOne();
 
             return true;
         }
     }
-
+     
     class Program
     {
         static void Main()
         {
-            var config = new LoggingConfiguration();
+            LoggingConfiguration config = new LoggingConfiguration();
             config.AddRule(LogLevel.Info, LogLevel.Fatal, new ConsoleTarget(), "TopshelfHang.TestWorker");
 
             TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;

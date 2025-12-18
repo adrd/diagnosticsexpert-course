@@ -20,17 +20,17 @@ namespace FolderWatcher
             {
                 if ("Renamed" == kv.Key)
                 {
-                    var ev = (RenamedEventArgs)kv.Value!;
+                    RenamedEventArgs ev = (RenamedEventArgs)kv.Value!;
                     Console.WriteLine($"{kv.Key}: '{ev.OldFullPath}' -> '{ev.FullPath}'");
                 }
                 else
                 {
-                    var ev = (FileSystemEventArgs)kv.Value!;
+                    FileSystemEventArgs ev = (FileSystemEventArgs)kv.Value!;
                     Console.WriteLine($"{kv.Key}: '{ev.FullPath}'");
                 }
             }
 
-            var s = DiagnosticListener.AllListeners.Subscribe(
+            IDisposable s = DiagnosticListener.AllListeners.Subscribe(
                 listener => {
                     if ("FolderWatcherDS" == listener.Name)
                     {
@@ -48,7 +48,7 @@ namespace FolderWatcher
                 return;
             }
 
-            using var watcher = new FileSystemWatcher(args[0]);
+            using FileSystemWatcher watcher = new FileSystemWatcher(args[0]);
 
             watcher.Created += OnChange;
             watcher.Changed += OnChange;
@@ -58,7 +58,7 @@ namespace FolderWatcher
 
             watcher.EnableRaisingEvents = true;
 
-            using var cts = new CancellationTokenSource();
+            using CancellationTokenSource cts = new CancellationTokenSource();
 
             Console.CancelKeyPress += (o, ev) => { ev.Cancel = true; cts.Cancel(); };
 
@@ -71,12 +71,12 @@ namespace FolderWatcher
             FileOperationEventSource.Log.ActiveFolderOperationCounter.Increment();
             FileOperationEventSource.Log.IncrementOperationsCount();
 
-            var evname = ev.ChangeType.ToString();
+            string evname = ev.ChangeType.ToString();
             if (diaglog.IsEnabled(evname))
             {
                 diaglog.Write(evname, ev);
             }
-            var options = new EventSourceOptions {
+            EventSourceOptions options = new EventSourceOptions {
                 Keywords = Directory.Exists(ev.FullPath) ? Keywords.Directory : Keywords.File,
                 Level = EventLevel.Informational
             };
@@ -88,7 +88,7 @@ namespace FolderWatcher
             FileOperationEventSource.Log.ActiveFolderOperationCounter.Increment();
             FileOperationEventSource.Log.IncrementOperationsCount();
 
-            var evname = ev.ChangeType.ToString();
+            string evname = ev.ChangeType.ToString();
             if (diaglog.IsEnabled(evname))
             {
                 diaglog.Write(ev.ChangeType.ToString(), ev);
@@ -96,7 +96,7 @@ namespace FolderWatcher
             switch (ev.ChangeType)
             {
                 case WatcherChangeTypes.Created:
-                    var options = new EventSourceOptions {
+                    EventSourceOptions options = new EventSourceOptions {
                         Keywords = Directory.Exists(ev.FullPath) ? Keywords.Directory : Keywords.File,
                         Level = EventLevel.Informational
                     };
@@ -121,8 +121,8 @@ namespace FolderWatcher
 
         private static void OnError(object sender, ErrorEventArgs ev)
         {
-            var options = new EventSourceOptions { Level = EventLevel.Error };
-            var ex = ev.GetException();
+            EventSourceOptions options = new EventSourceOptions { Level = EventLevel.Error };
+            Exception ex = ev.GetException();
             log.Write("Error", options, new { ErrorMessage = ex.Message, ErrorType = ex.GetType().FullName });
         }
 

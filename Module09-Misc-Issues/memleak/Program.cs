@@ -22,11 +22,11 @@ namespace memleak
         }
         private static void EnumRegions(int pid)
         {
-            using var target = DataTarget.CreateSnapshotAndAttach(pid);
+            using DataTarget target = DataTarget.CreateSnapshotAndAttach(pid);
 
-            foreach (var clrVersion in target.ClrVersions)
+            foreach (ClrInfo clrVersion in target.ClrVersions)
             {
-                var runtime = clrVersion.CreateRuntime();
+                using ClrRuntime runtime = clrVersion.CreateRuntime();
 
                 TouchOtherRegions(runtime);
             }
@@ -34,7 +34,7 @@ namespace memleak
 
         private static void TouchOtherRegions(ClrRuntime runtime)
         {
-            var heap = runtime.Heap;
+            ClrHeap heap = runtime.Heap;
             heap.EnumerateRoots().Count();
         }
     }

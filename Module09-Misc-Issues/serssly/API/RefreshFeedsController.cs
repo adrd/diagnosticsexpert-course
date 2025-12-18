@@ -31,19 +31,19 @@ namespace serssly.API
 
         public async Task<ActionResult<IEnumerable<FeedUpdate>>> GetAsync(CancellationToken ct)
         {
-            var feeds = context.Feeds.ToArray();
-            var tasks = new List<Task<FeedUpdate>>(feeds.Length);
-            foreach (var f in feeds)
+            Feed[] feeds = context.Feeds.Where(f => f.Id == 1 || f.Id == 2 || f.Id == 4 || f.Id == 5).ToArray();
+            List<Task<FeedUpdate>> tasks = new List<Task<FeedUpdate>>(feeds.Length);
+            foreach (Feed? f in feeds)
             {
-                var lcts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                CancellationTokenSource lcts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 tasks.Add(UpdateFeed(f, lcts.Token));
             }
 
             // FIXME check the lastrefreshtime
-            var result = new List<FeedUpdate>(tasks.Count);
+            List<FeedUpdate> result = new List<FeedUpdate>(tasks.Count);
             while (tasks.Count > 0)
             {
-                var t = await Task.WhenAny(tasks);
+                Task<FeedUpdate> t = await Task.WhenAny(tasks);
                 tasks.Remove(t);
                 result.Add(t.Result);
             }
@@ -55,11 +55,13 @@ namespace serssly.API
 
         private async Task<FeedUpdate> UpdateFeed(Feed feed, CancellationToken ct)
         {
-            var lastFeedItem = context.Entry(feed).Collection(f => f.FeedItems).Query()
+            FeedItem? lastFeedItem = context.Entry(feed).Collection(f => f.FeedItems).Query()
                                       .OrderByDescending(fi => fi.PublishDateUtc).FirstOrDefault();
-            var lastFeedItemPublishDate = DateTime.SpecifyKind(lastFeedItem?.PublishDateUtc ?? DateTime.MinValue, DateTimeKind.Utc);
+            DateTime lastFeedItemPublishDate = DateTime.SpecifyKind(lastFeedItem?.PublishDateUtc ?? DateTime.MinValue, DateTimeKind.Utc);
 
-            await foreach (var item in RssAtomFunctions.GetFeedItems(feed, lastFeedItemPublishDate.AddSeconds(1.0)))
+            using HttpClient httpClient = new HttpClient();
+
+            await foreach (FeedItem item in RssAtomFunctions.GetFeedItems(httpClient, feed, lastFeedItemPublishDate.AddSeconds(1.0)))
             {
                 context.FeedItems.Add(item);
             }

@@ -9,13 +9,13 @@ class HashServer
 {
     public static void Main(string[] args)
     {
-        if (args.Length != 2 || !int.TryParse(args[1], out var delay))
+        if (args.Length != 2 || !int.TryParse(args[1], out int delay))
         {
             Console.WriteLine("Usage: hashserver <port> <delay-milliseconds>");
             return;
         }
 
-        var server = new TcpListener(IPAddress.Any, Int32.Parse(args[0]));
+        TcpListener server = new TcpListener(IPAddress.Any, Int32.Parse(args[0]));
 
         Console.CancelKeyPress += (o, ev) => { ev.Cancel = true; server.Stop(); };
         try
@@ -23,9 +23,9 @@ class HashServer
             server.Start();
             while (true)
             {
-                var client = server.AcceptTcpClient();
-                Task.Run(() => HandleClient(client, delay));
-                //HandleClient(client, delay);
+                TcpClient client = server.AcceptTcpClient();
+                //Task.Run(() => HandleClient(client, delay));
+                HandleClient(client, delay);
             }
         }
         catch (SocketException ex)
@@ -41,12 +41,12 @@ class HashServer
     {
         try
         {
-            var rnd = new Random();
-            var buffer = new byte[4096];
-            var stream = client.GetStream();
-            var hashes = new HashAlgorithm[] { MD5.Create(), SHA1.Create(), SHA256.Create() };
+            Random rnd = new Random();
+            byte[] buffer = new byte[4096];
+            NetworkStream stream = client.GetStream();
+            HashAlgorithm[] hashes = new HashAlgorithm[] { MD5.Create(), SHA1.Create(), SHA256.Create() };
 
-            var nread = stream.Read(buffer, 0, 8);
+            int nread = stream.Read(buffer, 0, 8);
             if (nread < 8)
             {
                 Console.WriteLine("Error: invalid data size");
@@ -56,21 +56,21 @@ class HashServer
             {
                 Array.Reverse(buffer, 0, 8);
             }
-            var payloadSize = BitConverter.ToInt64(buffer);
+            long payloadSize = BitConverter.ToInt64(buffer);
 
             while (payloadSize >= 0)
             {
                 nread = stream.Read(buffer, 0, buffer.Length);
                 if (nread == payloadSize)
                 {
-                    foreach (var hash in hashes)
+                    foreach (HashAlgorithm hash in hashes)
                     {
                         hash.TransformFinalBlock(buffer, 0, nread);
                         stream.Write(hash.Hash);
                     }
                     break;
                 }
-                foreach (var hash in hashes)
+                foreach (HashAlgorithm hash in hashes)
                 {
                     hash.TransformBlock(buffer, 0, nread, buffer, 0);
                 }

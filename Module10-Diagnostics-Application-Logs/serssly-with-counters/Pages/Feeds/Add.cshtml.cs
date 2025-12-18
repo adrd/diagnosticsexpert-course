@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -41,22 +42,25 @@ namespace serssly.Pages.Feeds
 
         public async Task<IActionResult> OnPostAsync()
         {
+            Debug.WriteLine($"Request path and query: {HttpContext.Request.Path} {HttpContext.Request.QueryString}");
+            Debugger.Break();
+
             if (!ModelState.IsValid)
             {
                 return Page();
             }
 
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            var feed = context.Feeds.FirstOrDefault(feed => feed.Link == Feed.Link!);
+            Feed? feed = context.Feeds.FirstOrDefault(feed => feed.Link == Feed.Link!);
             if (feed == null)
             {
-                var uri = new Uri(Feed.Link!);
+                Uri uri = new Uri(Feed.Link!);
                 feed = new Feed { Type = Feed.Type, Title = Feed.Title ?? uri.Host, Link = Feed.Link! };
 
                 try
                 {
-                    await foreach (var _ in RssAtomFunctions.GetFeedItems(feed, DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc), 1)) ;
+                    await foreach (FeedItem _ in RssAtomFunctions.GetFeedItems(feed, DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc), 1)) ;
                 }
                 catch
                 {

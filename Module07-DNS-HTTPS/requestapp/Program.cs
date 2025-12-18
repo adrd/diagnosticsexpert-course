@@ -11,17 +11,17 @@ namespace requestapp
     {
         static async Task Main()
         {
-            using var client = new HttpClient();
-            var sw = new Stopwatch();
+            using HttpClient client = new HttpClient();
+            Stopwatch sw = new Stopwatch();
 
             while (true)
             {
                 Console.Write("URL to query: ");
                 try
                 {
-                    var uri = Console.ReadLine();
+                    string uri = Console.ReadLine();
                     sw.Restart();
-                    using var resp = await client.GetAsync(uri);
+                    using HttpResponseMessage resp = await client.GetAsync(uri);
 
                     sw.Stop();
                     Console.WriteLine($"Returned HTTP {resp.StatusCode} in {sw.ElapsedMilliseconds} ms");

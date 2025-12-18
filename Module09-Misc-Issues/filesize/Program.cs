@@ -11,10 +11,10 @@ namespace downloader
     {
         static async Task Main(string[] args)
         {
-            var options = FileOptions.None;
+            FileOptions options = FileOptions.None;
             string fileName = null;
-            var bufferSize = 4096;
-            foreach (var arg in args)
+            int bufferSize = 4096;
+            foreach (string arg in args)
             {
                 switch (arg)
                 {
@@ -31,12 +31,12 @@ namespace downloader
                 return;
             }
 
-            using var stream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, options);
+            using FileStream stream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, options);
 
-            var buffer = new byte[4096];
+            byte[] buffer = new byte[4096];
             int size = 0, read = 0;
 
-            var sw = Stopwatch.StartNew();
+            Stopwatch sw = Stopwatch.StartNew();
             do
             {
                 read = await stream.ReadAsync(buffer, 0, buffer.Length);

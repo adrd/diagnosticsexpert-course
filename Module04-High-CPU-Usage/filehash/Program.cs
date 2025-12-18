@@ -13,7 +13,7 @@ namespace filehash
         static void Main()
         {
             Console.Write("A path to a file: ");
-            var path = Console.ReadLine();
+            string path = Console.ReadLine();
 
             if (!File.Exists(path))
             {
@@ -21,7 +21,7 @@ namespace filehash
             }
             else
             {
-                foreach (var (hashName, hashValue) in ComputeHash(path))
+                foreach ((string hashName, byte[] hashValue) in ComputeHash(path))
                 {
                     Console.WriteLine($"{hashName} = {Hex.ToHexString(hashValue)}");
                 }
@@ -30,25 +30,25 @@ namespace filehash
 
         public static (string hashName, byte[] hashValue)[] ComputeHash(string filePath)
         {
-            var sw = new Stopwatch();
-            using var stream = File.OpenRead(filePath);
-            var rnd = new Random();
-            var hashes = new HashAlgorithm[] { MD5.Create(), SHA1.Create(), SHA256.Create() };
+            Stopwatch sw = new Stopwatch();
+            using FileStream stream = File.OpenRead(filePath);
+            Random rnd = new Random();
+            HashAlgorithm[] hashes = new HashAlgorithm[] { MD5.Create(), SHA1.Create(), SHA256.Create() };
             byte[] buffer = new byte[4096];
 
-            var readFileTimeTicks = 0L;
-            var hashTimeTicks = 0L;
+            long readFileTimeTicks = 0L;
+            long hashTimeTicks = 0L;
 
             while (true)
             {
                 sw.Restart();
-                var bytesRead = stream.Read(buffer);
+                int bytesRead = stream.Read(buffer);
                 readFileTimeTicks += sw.ElapsedTicks;
 
                 if (bytesRead != buffer.Length)
                 {
                     sw.Restart();
-                    foreach (var hash in hashes)
+                    foreach (HashAlgorithm hash in hashes)
                     {
                         hash.TransformFinalBlock(buffer, 0, bytesRead);
                     }
@@ -60,7 +60,7 @@ namespace filehash
                     return hashes.Select(h => (h.GetType().FullName, h.Hash)).ToArray();
                 }
                 sw.Restart();
-                foreach (var hash in hashes)
+                foreach (HashAlgorithm hash in hashes)
                 {
                     hash.TransformBlock(buffer, 0, bytesRead, buffer, 0);
                 }

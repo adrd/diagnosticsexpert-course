@@ -16,6 +16,7 @@ namespace whoisit
                 .ConfigureWebHostDefaults(webBuilder => {
                     webBuilder.UseStartup<Startup>();
                     webBuilder.ConfigureKestrel(o => {
+                        o.ConfigureHttpsDefaults(co => co.ClientCertificateMode = ClientCertificateMode.RequireCertificate);
                     });
                 });
     }
